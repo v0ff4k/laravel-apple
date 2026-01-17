@@ -1,0 +1,73 @@
+services:
+  app:
+    build:
+      context: .
+      args:
+        - PMA_CONFIG=/tmp/pma-config  # Не нужно, volume берёт из build
+    container_name: laravel_app
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:80"
+      - "${APP_PORT:-8000}:443"
+      - "${APP_PORT:-8000}:443/udp"
+    environment:
+      APP_ENV: local
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - .:/app
+      - caddy_data:/data
+      - caddy_config:/config
+    tty: true
+    depends_on:
+      - mysql
+    networks:
+      - laravel
+
+  mysql:
+    image: mysql:5.7
+    container_name: laravel_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - laravel
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: laravel_phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_USER: ${DB_USERNAME}
+      PMA_PASSWORD: ${DB_PASSWORD}
+      PMA_ABSOLUTE_URI: http://${PMA_PORT:-8081}
+    ports:
+      - "${PMA_PORT:-8081}:80"
+    volumes:
+      - /tmp/pma-config:/etc/phpmyadmin:ro  # Монтируем генерированный config
+    depends_on:
+      - mysql
+    networks:
+      - laravel
+
+volumes:
+  caddy_data:
+  caddy_config:
+  mysql_data:
+
+networks:
+  laravel:
+    driver: bridge
