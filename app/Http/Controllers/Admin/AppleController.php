@@ -25,12 +25,6 @@ class AppleController extends Controller
             : Apple::all()
         ;
 
-        /*
-        dd(
-            Apple::query()->firstWhere(['color' => $color])
-        );
-        */
-
         return view('admin.apple.index', compact('apples'));
     }
 
